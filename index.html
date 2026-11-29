@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="default">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuestUjian — Belajar Harian Rasa Game RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Onboarding Modal (Pembuatan Akun) -->
+  <div id="onboarding-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="modal-card onboarding-card">
+      <div class="badge-pill">Selamat Datang di QuestUjian</div>
+      <h1 id="onboarding-title">Buat Profil Pejuangmu</h1>
+      <p class="muted">Pilih jenjang awalmu. Capai target level untuk naik ke jenjang berikutnya hingga membuka <strong>Mode Umum Abadi</strong>!</p>
+
+      <form id="onboarding-form">
+        <div class="form-group">
+          <label for="input-player-name">Nama Panggilan</label>
+          <input type="text" id="input-player-name" maxlength="24" placeholder="Contoh: Raka, Nadia, Budi..." required />
+        </div>
+
+        <div class="form-group">
+          <label>Pilih Avatar Awal</label>
+          <div id="avatar-picker" class="avatar-grid">
+            <button type="button" class="avatar-option active" data-avatar="🦊" title="Rubah Cerdik">🦊</button>
+            <button type="button" class="avatar-option" data-avatar="🦉" title="Burung Hantu">🦉</button>
+            <button type="button" class="avatar-option" data-avatar="🦁" title="Singa Pemberani">🦁</button>
+            <button type="button" class="avatar-option" data-avatar="🐼" title="Panda Fokus">🐼</button>
+            <button type="button" class="avatar-option" data-avatar="🚀" title="Roket Pelajar">🚀</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Pilih Jenjang Awal</label>
+          <div id="tier-picker" class="tier-grid">
+            <label class="tier-card active">
+              <input type="radio" name="starting-tier" value="SD" checked />
+              <span class="tier-title">🎒 SD</span>
+              <span class="tier-desc">Target Lv. 1–5 → Naik SMP</span>
+            </label>
+            <label class="tier-card">
+              <input type="radio" name="starting-tier" value="SMP" />
+              <span class="tier-title">📘 SMP</span>
+              <span class="tier-desc">Target Lv. 1–5 → Naik SMA</span>
+            </label>
+            <label class="tier-card">
+              <input type="radio" name="starting-tier" value="SMA" />
+              <span class="tier-title">🎓 SMA</span>
+              <span class="tier-desc">Target Lv. 1–5 → Mode Umum</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="btn-cancel-onboarding" class="btn btn-ghost hidden">Batal</button>
+          <button type="submit" class="btn btn-primary" style="flex:1;">Mulai Petualangan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Player HUD -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <div class="brand-name">QuestUjian <span id="db-status-pill" class="badge-pill badge-soft" style="margin-left:6px; font-size:0.7rem;">💾 Lokal</span></div>
+        <div class="brand-sub">30 Soal Multi-Mapel • Harian</div>
+      </div>
+    </div>
+
+    <div class="hud-stats" id="hud-stats">
+      <div class="hud-chip" title="Profil & Jenjang Aktif">
+        <span id="hud-avatar" class="hud-avatar">🦊</span>
+        <div>
+          <div id="hud-name" class="hud-main">Pelajar</div>
+          <div id="hud-tier" class="hud-sub">SD • Lv. 1</div>
+        </div>
+        <button type="button" id="btn-open-accounts" class="btn-mini" title="Ganti atau Tambah Akun">🔄</button>
+      </div>
+
+      <div class="hud-chip xp-chip" title="Level RPG & XP Total">
+        <div class="xp-head">
+          <span id="hud-rpg-level">Player Lv. 1</span>
+          <span id="hud-xp-text" class="muted-small">0 / 100 XP</span>
+        </div>
+        <div class="progress-bar small">
+          <div id="hud-xp-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="hud-chip coin-chip" title="Koin Belanja">
+        <span>🪙</span>
+        <strong id="hud-coins">0</strong>
+      </div>
+
+      <div class="hud-chip streak-chip" title="Daily Streak">
+        <span>🔥</span>
+        <strong id="hud-streak">0</strong>
+        <span class="muted-small">hari</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="nav-tabs" aria-label="Menu Utama">
+    <button class="nav-btn active" data-view="dashboard">🗺️ Peta Level</button>
+    <button class="nav-btn" data-view="shop">🛒 Toko</button>
+    <button class="nav-btn" data-view="mistakes">📓 Soal Salah <span id="mistake-badge" class="count-badge hidden">0</span></button>
+    <button class="nav-btn" data-view="leaderboard">🏆 Leaderboard</button>
+    <button class="nav-btn" data-view="settings">⚙️ Pengaturan & AI</button>
+    <button class="nav-btn" data-view="admin">🛡️ Admin</button>
+  </nav>
+
+  <main class="container">
+    <!-- VIEW 1: DASHBOARD & STAGE MAP -->
+    <section id="view-dashboard" class="view active">
+      <!-- Banner Jenjang & Promosi -->
+      <div class="card hero-card">
+        <div class="hero-left">
+          <div class="hero-badges">
+            <span id="tier-badge" class="badge-pill">Jenjang SD</span>
+            <span id="endless-badge" class="badge-pill badge-gold hidden">♾️ Mode Umum Abadi</span>
+          </div>
+          <h2 id="hero-title">Perjalanan Jenjang SD</h2>
+          <p id="hero-subtitle" class="muted">Selesaikan setiap level (30 soal lintas 6 mapel umum). Capai target level untuk membuka pilihan naik ke jenjang berikutnya!</p>
+          <div id="alumni-badges" class="alumni-row"></div>
+        </div>
+
+        <div class="hero-right">
+          <div class="target-box">
+            <div class="muted-small" id="target-label">Target Kelulusan</div>
+            <div class="target-value" id="target-progress">Level 1 / 5</div>
+            <button id="btn-ascend-ready" class="btn btn-gold hidden">🎓 Naik ke Jenjang Berikutnya!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Quest & Resume Card -->
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">
+            <h3>🎯 Misi Harian</h3>
+            <span id="daily-date" class="muted-small">Hari ini</span>
+          </div>
+          <div id="daily-quests-list" class="quest-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>🎒 Tas Power-Up Aktif</h3>
+            <button class="link-btn" data-jump="shop">Beli di Toko →</button>
+          </div>
+          <div id="inventory-summary" class="inventory-chips"></div>
+          <div id="resume-banner" class="resume-box hidden">
+            <div>
+              <strong>Ada ujian yang belum selesai!</strong>
+              <p id="resume-info" class="muted-small">Soal 1 / 30</p>
+            </div>
+            <div class="resume-actions">
+              <button id="btn-resume-exam" class="btn btn-primary">Lanjutkan</button>
+              <button id="btn-discard-exam" class="btn btn-ghost">Buang</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Map / Level Selector -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 id="map-heading">Peta Level & Tingkat Kesulitan</h3>
+            <p class="muted-small" id="map-subheading">Setiap level berisi 30 soal (5 Matematika, 5 IPA, 5 IPS, 5 B. Indonesia, 5 B. Inggris, 5 Pengetahuan Umum).</p>
+          </div>
+          <div id="umum-jump-box" class="umum-jump hidden">
+            <label for="umum-level-input" class="muted-small">Lompat Level (terbuka s.d. <span id="umum-max-lbl">1</span>):</label>
+            <input type="number" id="umum-level-input" min="1" value="1" />
+            <button id="btn-play-umum-custom" class="btn btn-primary">Mainkan</button>
+          </div>
+        </div>
+
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: EXAM ARENA (30 SOAL) -->
+    <section id="view-exam" class="view">
+      <div class="exam-layout">
+        <div class="exam-main card">
+          <div class="exam-topbar">
+            <div>
+              <span id="exam-tier-tag" class="badge-pill">SD • Level 1</span>
+              <span id="exam-diff-tag" class="badge-pill badge-soft">Mudah</span>
+              <span id="exam-ai-tag" class="badge-pill badge-ai hidden">✨ Soal AI</span>
+            </div>
+            <div class="exam-counters">
+              <div class="combo-pill" id="exam-combo">🔥 Combo x1</div>
+              <div class="timer-pill" id="exam-timer">⏱️ 30:00</div>
+            </div>
+          </div>
+
+          <div class="exam-progress-wrap">
+            <div class="exam-progress-meta">
+              <span id="exam-subject-label" class="subject-tag">📐 Matematika</span>
+              <span id="exam-question-counter">Soal 1 dari 30</span>
+            </div>
+            <div class="progress-bar">
+              <div id="exam-progress-bar" class="progress-fill" style="width: 3.3%"></div>
+            </div>
+          </div>
+
+          <div id="question-box" class="question-box">
+            <h2 id="question-text" class="question-text">Memuat soal...</h2>
+            <div id="options-list" class="options-list"></div>
+          </div>
+
+          <!-- Feedback setelah menjawab (atau review cepat) -->
+          <div id="answer-feedback" class="feedback-box hidden"></div>
+
+          <!-- Power-up Bar saat ujian -->
+          <div class="powerup-bar">
+            <span class="muted-small">Power-Up:</span>
+            <button type="button" class="power-btn" id="use-5050">✂️ 50:50 (<span id="qty-5050">0</span>)</button>
+            <button type="button" class="power-btn" id="use-freeze">❄️ Bekukan Waktu (<span id="qty-freeze">0</span>)</button>
+            <button type="button" class="power-btn" id="use-skip">⚡ Skip Benar (<span id="qty-skip">0</span>)</button>
+            <button type="button" class="power-btn" id="use-doublexp">🧪 2x XP (<span id="qty-doublexp">0</span>)</button>
+          </div>
+
+          <div class="exam-footer">
+            <div class="exam-nav-left">
+              <button type="button" id="btn-prev-q" class="btn btn-ghost">← Sebelumnya</button>
+              <button type="button" id="btn-flag-q" class="btn btn-warning-soft">🚩 Ragu-ragu</button>
+            </div>
+            <div class="exam-nav-right">
+              <button type="button" id="btn-save-exit" class="btn btn-ghost">💾 Simpan & Keluar</button>
+              <button type="button" id="btn-next-q" class="btn btn-primary">Berikutnya →</button>
+              <button type="button" id="btn-finish-exam" class="btn btn-gold hidden">🏁 Selesaikan Level</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigator 30 Nomor Soal -->
+        <aside class="exam-sidebar card">
+          <h4>Navigasi 30 Soal</h4>
+          <p class="muted-small">Klik nomor untuk berpindah mapel/soal.</p>
+          <div id="question-nav-grid" class="q-nav-grid"></div>
+          <div class="legend">
+            <span><i class="dot dot-answered"></i> Terjawab</span>
+            <span><i class="dot dot-flagged"></i> Ragu</span>
+            <span><i class="dot dot-empty"></i> Kosong</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: EXAM RESULT & SUBJECT BREAKDOWN -->
+    <section id="view-result" class="view">
+      <div class="card result-card">
+        <div id="result-banner" class="result-banner">
+          <div id="result-stars" class="stars-display">⭐⭐⭐</div>
+          <h2 id="result-title">Level Selesai!</h2>
+          <p id="result-subtitle" class="muted">Kamu menyelesaikan 30 soal.</p>
+        </div>
+
+        <div class="result-stats-grid">
+          <div class="stat-box">
+            <span class="muted-small">Skor Benar</span>
+            <strong id="res-score">0 / 30</strong>
+          </div>
+          <div class="stat-box">
+            <span class="muted-small">Akurasi</span>
+            <strong id="res-accuracy">0%</strong>
+          </div>
+          <div class="stat-box">
+            <span class="muted-small">XP Didapat</span>
+            <strong id="res-xp">+0 XP</strong>
+          </div>
+          <div class="stat-box">
+            <span class="muted-small">Koin Didapat</span>
+            <strong id="res-coins">+0 🪙</strong>
+          </div>
+        </div>
+
+        <h3>📊 Rapor per Mata Pelajaran</h3>
+        <div id="subject-breakdown" class="breakdown-grid"></div>
+
+        <div id="result-actions" class="result-actions">
+          <button id="btn-result-dashboard" class="btn btn-primary">Kembali ke Peta Level</button>
+          <button id="btn-result-retry" class="btn btn-ghost">Ulangi Level Ini</button>
+          <button id="btn-result-next" class="btn btn-gold hidden">Lanjut Level Berikutnya →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SHOP (TOKO) -->
+    <section id="view-shop" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>🛒 Toko Pejuang</h2>
+            <p class="muted-small">Gunakan koin hasil ujian untuk membeli Power-Up dan tampilan profil.</p>
+          </div>
+          <div class="coin-chip large">🪙 <strong id="shop-coins">0</strong></div>
+        </div>
+
+        <h3>⚡ Item Power-Up Ujian</h3>
+        <div id="shop-powerups" class="shop-grid"></div>
+
+        <h3 style="margin-top: 24px;">🎨 Avatar & Tema Tampilan</h3>
+        <div id="shop-cosmetics" class="shop-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: MISTAKE NOTEBOOK (BANK SOAL SALAH) -->
+    <section id="view-mistakes" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>📓 Bank Soal Salah</h2>
+            <p class="muted-small">Soal yang pernah dijawab salah tersimpan di sini. Pelajari pembahasannya atau latihan ulang untuk dapat +10 koin!</p>
+          </div>
+          <button id="btn-clear-mistakes" class="btn btn-ghost">Hapus Semua</button>
+        </div>
+        <div id="mistakes-list" class="mistakes-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5B: LEADERBOARD -->
+    <section id="view-leaderboard" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>🏆 Leaderboard</h2>
+            <p id="lb-source" class="muted-small">Memuat papan peringkat...</p>
+          </div>
+          <button type="button" id="btn-lb-refresh" class="btn btn-ghost">🔄 Muat Ulang</button>
+        </div>
+
+        <div id="lb-tabs" class="lb-tabs" role="tablist" aria-label="Kategori Leaderboard">
+          <button type="button" class="lb-tab active" data-lb="streak" role="tab">🔥 Streak</button>
+          <button type="button" class="lb-tab" data-lb="answered" role="tab">📝 Soal Terbanyak</button>
+          <button type="button" class="lb-tab" data-lb="fastest" role="tab">⚡ Tercepat</button>
+          <button type="button" class="lb-tab" data-lb="level" role="tab">👑 Level Tertinggi</button>
+        </div>
+
+        <p id="lb-desc" class="muted-small lb-desc"></p>
+        <div id="lb-list" class="lb-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: SETTINGS & AI API KEY -->
+    <section id="view-settings" class="view">
+      <div class="settings-grid">
+        <div class="card">
+          <h2>🤖 Integrasi AI (Opsional — Google Gemini)</h2>
+          <p class="muted-small">Tambahkan Gemini API Key Anda sendiri agar AI membuatkan variasi 30 soal baru di setiap level. Jika dikosongkan, aplikasi otomatis memakai bank soal lokal + generator otomatis.</p>
+
+          <div class="notice-box">
+            <strong>🔒 Catatan Keamanan:</strong> API Key hanya disimpan di <code>localStorage</code> browser Anda sendiri. Jangan menuliskan API Key langsung ke dalam file kode jika ingin meng-upload proyek ini ke GitHub/publik.
+          </div>
+
+          <div class="form-group">
+            <label for="input-gemini-key">Gemini API Key</label>
+            <div class="input-row">
+              <input type="password" id="input-gemini-key" placeholder="AIzaSy..." autocomplete="off" />
+              <button type="button" id="btn-toggle-key" class="btn btn-ghost">👁️</button>
+            </div>
+          </div>
+
+          <div class="form-group checkbox-row">
+            <input type="checkbox" id="chk-use-ai" />
+            <label for="chk-use-ai">Aktifkan Generate Soal AI saat memulai level</label>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="btn-save-ai" class="btn btn-primary">Simpan Pengaturan AI</button>
+            <button type="button" id="btn-test-ai" class="btn btn-ghost">Tes Koneksi API</button>
+          </div>
+          <p id="ai-status-msg" class="muted-small" style="margin-top: 10px;"></p>
+        </div>
+
+        <div class="card">
+          <h2>👤 Profil & Simpan Data</h2>
+          <div class="form-group">
+            <label for="edit-player-name">Ubah Nama</label>
+            <div class="input-row">
+              <input type="text" id="edit-player-name" maxlength="24" />
+              <button type="button" id="btn-save-name" class="btn btn-primary">Simpan</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Backup / Pindah Perangkat (JSON)</label>
+            <div class="btn-row">
+              <button type="button" id="btn-export-save" class="btn btn-ghost">⬇️ Export Save</button>
+              <label class="btn btn-ghost file-btn">
+                ⬆️ Import Save
+                <input type="file" id="input-import-save" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <hr class="divider" />
+          <div class="form-group">
+            <label>Kelola Multi-Akun</label>
+            <div class="btn-row">
+              <button type="button" id="btn-switch-account-settings" class="btn btn-primary">🔄 Ganti / Tambah Akun</button>
+            </div>
+          </div>
+
+          <hr class="divider" />
+          <div class="danger-zone">
+            <h4>Reset Progres Akun Ini</h4>
+            <p class="muted-small">Mengembalikan progres akun aktif ke Level 1 (bisa memilih ulang jenjang).</p>
+            <button type="button" id="btn-reset-account" class="btn btn-danger">🗑️ Reset Akun Ini</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: ADMIN PANEL (KELOLA SEMUA AKUN) -->
+    <section id="view-admin" class="view">
+      <!-- Gate PIN Admin -->
+      <div id="admin-lock-screen" class="card admin-lock-card">
+        <div class="badge-pill">Area Pengelola</div>
+        <h2 style="margin:10px 0 6px;">🛡️ Login Panel Admin</h2>
+        <p class="muted-small">Masukkan PIN Admin untuk melihat dan mengatur seluruh akun siswa di browser ini. (PIN bawaan: <code>1234</code>)</p>
+        <form id="admin-pin-form" class="input-row" style="margin-top:16px; max-width:340px;">
+          <input type="password" id="input-admin-pin" placeholder="Masukkan PIN Admin..." required />
+          <button type="submit" class="btn btn-primary">Masuk</button>
+        </form>
+        <p id="admin-pin-error" class="muted-small" style="color:#fca5a5; margin-top:8px;"></p>
+      </div>
+
+      <!-- Konten Dashboard Admin -->
+      <div id="admin-dashboard" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>🛡️ Panel Admin — Kelola Semua Akun</h2>
+              <p class="muted-small">Mengatur seluruh akun yang tersimpan di perangkat/browser ini (<code>localStorage</code>).</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="btn-admin-add-acc" class="btn btn-primary">+ Tambah Akun</button>
+              <button type="button" id="btn-admin-export-all" class="btn btn-ghost">⬇️ Backup Semua</button>
+              <label class="btn btn-ghost file-btn">
+                ⬆️ Restore Semua
+                <input type="file" id="input-admin-import-all" accept=".json" hidden />
+              </label>
+              <button type="button" id="btn-admin-lock" class="btn btn-warning-soft">🔒 Kunci Admin</button>
+            </div>
+          </div>
+
+          <div id="admin-db-notice" class="notice-box" style="margin-top:0;">
+            <strong>ℹ️ Catatan Mode Lokal:</strong> Saat ini web berjalan di mode <code>localStorage</code>. Pindahkan ke folder Laragon (<code>C:\laragon\www\quest-ujian</code>) dan buka lewat <code>http://localhost/quest-ujian</code> agar tersambung ke MySQL.
+          </div>
+
+          <div class="result-stats-grid" style="margin-bottom:18px;">
+            <div class="stat-box">
+              <span class="muted-small">Total Akun</span>
+              <strong id="admin-stat-total">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="muted-small">Akun Mode Umum</span>
+              <strong id="admin-stat-umum">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="muted-small">Total Koin Beredar</span>
+              <strong id="admin-stat-coins">0 🪙</strong>
+            </div>
+            <div class="stat-box">
+              <span class="muted-small">Akun Diban</span>
+              <strong id="admin-stat-banned">0</strong>
+            </div>
+          </div>
+
+          <div class="admin-toolbar">
+            <input type="text" id="admin-search" placeholder="Cari nama siswa..." />
+            <select id="admin-filter-tier">
+              <option value="ALL">Semua Jenjang</option>
+              <option value="SD">SD</option>
+              <option value="SMP">SMP</option>
+              <option value="SMA">SMA</option>
+              <option value="UMUM">Umum Abadi</option>
+              <option value="BANNED">🚫 Akun Diban</option>
+            </select>
+          </div>
+
+          <div id="admin-accounts-list" class="admin-accounts-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>🔑 Keamanan PIN Admin</h3>
+          <div class="input-row" style="max-width:420px; margin-top:10px;">
+            <input type="password" id="input-new-admin-pin" placeholder="PIN Admin baru (min 4 karakter)" />
+            <button type="button" id="btn-save-admin-pin" class="btn btn-primary">Ubah PIN</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Ganti / Tambah Akun -->
+  <div id="account-switcher-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>🔄 Pilih atau Tambah Akun</h3>
+        <button type="button" id="btn-close-switcher" class="btn btn-ghost">✕</button>
+      </div>
+      <div id="switcher-accounts-list" class="switcher-list"></div>
+      <button type="button" id="btn-switcher-new" class="btn btn-primary btn-full" style="margin-top:14px;">+ Buat Akun Siswa Baru</button>
+    </div>
+  </div>
+
+  <!-- Modal Edit Akun oleh Admin -->
+  <div id="edit-account-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>✏️ Edit Akun Siswa</h3>
+        <button type="button" id="btn-close-edit-acc" class="btn btn-ghost">✕</button>
+      </div>
+      <form id="admin-edit-form">
+        <input type="hidden" id="edit-acc-id" />
+        <div class="admin-edit-grid">
+          <div class="form-group">
+            <label for="edit-acc-name">Nama</label>
+            <input type="text" id="edit-acc-name" maxlength="24" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-tier">Jenjang</label>
+            <select id="edit-acc-tier">
+              <option value="SD">SD</option>
+              <option value="SMP">SMP</option>
+              <option value="SMA">SMA</option>
+              <option value="UMUM">Umum Abadi</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-level">Level Jenjang Terbuka</label>
+            <input type="number" id="edit-acc-level" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-rpg">Player Level RPG</label>
+            <input type="number" id="edit-acc-rpg" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-xp">XP Saat Ini</label>
+            <input type="number" id="edit-acc-xp" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-coins">Koin (🪙)</label>
+            <input type="number" id="edit-acc-coins" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-streak">Daily Streak</label>
+            <input type="number" id="edit-acc-streak" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-p5050">✂️ 50:50</label>
+            <input type="number" id="edit-acc-p5050" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-freeze">❄️ Freeze</label>
+            <input type="number" id="edit-acc-freeze" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-skip">⚡ Skip</label>
+            <input type="number" id="edit-acc-skip" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-doublexp">🧪 2x XP</label>
+            <input type="number" id="edit-acc-doublexp" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-acc-shield">🛡️ Perisai</label>
+            <input type="number" id="edit-acc-shield" min="0" required />
+          </div>
+        </div>
+        <div class="form-group checkbox-row" style="margin-top:6px;">
+          <input type="checkbox" id="edit-acc-reset-stats" />
+          <label for="edit-acc-reset-stats">Reset statistik leaderboard (soal dikerjakan &amp; rekor tercepat)</label>
+        </div>
+        <div class="btn-row" style="margin-top:10px; justify-content:flex-end;">
+          <button type="button" id="btn-cancel-edit-acc" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pilihan Naik Jenjang (SD -> SMP -> SMA -> Umum) -->
+  <div id="promotion-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card promo-card">
+      <div class="promo-icon">🎓</div>
+      <h2 id="promo-title">Selamat! Target Jenjang Tercapai!</h2>
+      <p id="promo-desc" class="muted">Kamu telah menaklukkan level target. Mau lanjut ke jenjang berikutnya?</p>
+
+      <div class="promo-info-box" id="promo-details"></div>
+
+      <div class="promo-actions">
+        <button id="btn-promo-stay" class="btn btn-ghost">Tetap di Jenjang Ini</button>
+        <button id="btn-promo-advance" class="btn btn-gold">🚀 Lanjut ke Jenjang Berikutnya</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Akun Diblokir -->
+  <div id="ban-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card ban-card">
+      <div class="promo-icon">🚫</div>
+      <h2>Akun Diblokir</h2>
+      <p id="ban-modal-desc" class="muted"></p>
+      <div class="btn-row" style="margin-top:16px; justify-content:center;">
+        <button type="button" id="btn-ban-switch" class="btn btn-primary">🔄 Ganti Akun</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay saat AI generate 30 soal -->
+  <div id="loading-overlay" class="modal-overlay hidden">
+    <div class="modal-card loading-card">
+      <div class="spinner"></div>
+      <h3 id="loading-title">Menyiapkan 30 Soal...</h3>
+      <p id="loading-desc" class="muted-small">Sedang menyusun soal lintas 6 mapel sesuai level kesulitanmu.</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/questions-bank.js"></script>
+  <script src="js/ai-generator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
