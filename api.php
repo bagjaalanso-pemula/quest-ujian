@@ -140,7 +140,7 @@ function ensureSchema(PDO $pdo): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    $pdo->exec("INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES ('admin_pin', '1234')");
+    $pdo->exec("INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES ('admin_pin', '2026')");
 
     // Migrasi otomatis satu kali jika tabel `accounts` dibuat dari SQL versi awal
     $stmt = $pdo->prepare("SELECT setting_value FROM app_settings WHERE setting_key = 'schema_v2'");
@@ -417,7 +417,7 @@ if ($action === 'verify_admin') {
     $pin = (string)($body['pin'] ?? '');
     $stmt = $pdo->prepare("SELECT setting_value FROM app_settings WHERE setting_key = 'admin_pin'");
     $stmt->execute();
-    $realPin = (string)($stmt->fetchColumn() ?: '1234');
+    $realPin = (string)($stmt->fetchColumn() ?: '2026');
     jsonResponse(['ok' => hash_equals($realPin, $pin)]);
 }
 
