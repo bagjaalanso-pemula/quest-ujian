@@ -30,7 +30,7 @@ function decodeJsonField(?string $raw, $default) {
 function requireAdminPin(PDO $pdo, array $body): void {
     $stmt = $pdo->prepare("SELECT setting_value FROM app_settings WHERE setting_key = 'admin_pin'");
     $stmt->execute();
-    $realPin = (string)($stmt->fetchColumn() ?: '1234');
+    $realPin = (string)($stmt->fetchColumn() ?: '2026');
     if (!hash_equals($realPin, (string)($body['pin'] ?? ''))) {
         jsonResponse(['ok' => false, 'error' => 'PIN admin salah atau sesi admin sudah dikunci.'], 403);
     }
