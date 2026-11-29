@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO app_settings (setting_key, setting_value)
-VALUES ('admin_pin', '1234');
+VALUES ('admin_pin', '2026');
 
 -- Jika tabel `accounts` sudah ada dari versi sebelumnya, kolom stats_json (data leaderboard)
 -- akan ditambahkan otomatis oleh api.php. Atau jalankan manual:
