@@ -96,7 +96,7 @@
     return {
       version: 2,
       activeAccountId: null,
-      adminPin: '1234',
+      adminPin: '2026',
       aiSettings: {
         apiKey: '',
         useAi: false,
